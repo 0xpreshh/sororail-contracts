@@ -805,6 +805,40 @@ fn every_batch_entry_point_uses_the_reported_recipient_cap() {
 }
 
 #[test]
+fn every_preview_entry_point_accepts_exactly_max_recipients() {
+    let f = Fixture::new();
+    let recipients = f.addresses(MAX_RECIPIENTS);
+    let payments = f.payments(MAX_RECIPIENTS, 1);
+    let mut shares = Vec::new(&f.env);
+    for (index, address) in (0u32..).zip(recipients.iter()) {
+        shares.push_back((address, if index + 1 == MAX_RECIPIENTS { 1_0000 - index } else { 1 }));
+    }
+    assert_eq!(f.client.preview(&payments, &false).unwrap().count, MAX_RECIPIENTS);
+    assert_eq!(f.client.preview_equal(&recipients, &1, &false).unwrap().count, MAX_RECIPIENTS);
+    assert_eq!(f.client.execute_weighted(&f.funder, &f.token.address, &1_0000, &shares, &false, &None).count, MAX_RECIPIENTS);
+}
+
+#[test]
+fn weighted_validation_checks_share_sum_before_recipient_validation() {
+    let f = Fixture::new();
+    let mut shares = Vec::new(&f.env);
+    // The contract's own address would normally fail recipient validation,
+    // but the malformed aggregate must be reported first.
+    shares.push_back((f.client.address.clone(), 1u32));
+    assert_eq!(
+        f.client.try_execute_weighted(
+            &f.funder,
+            &f.token.address,
+            &100,
+            &shares,
+            &false,
+            &None,
+        ),
+        Err(Ok(Error::InvalidBasisPoints))
+    );
+}
+
+#[test]
 fn a_full_size_batch_executes() {
     let f = Fixture::new();
     let recipients = f.addresses(MAX_RECIPIENTS);

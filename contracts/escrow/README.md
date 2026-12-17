@@ -33,7 +33,8 @@ Illegal transitions return typed errors; they never panic.
 | `resolve_timeout` | depositor or beneficiary | Refunds the depositor once `dispute_timeout` has passed since `dispute`. Only from `Disputed`. |
 | `extend_deadline` | depositor and beneficiary (both sign) | Moves the deadline of a funded escrow later, before it is reached. Emits `DeadlineExtended`. |
 | `time_to_deadline` | anyone | Seconds until the deadline by the ledger clock; `0` once reached. |
-| `state`, `get`, `bump` | anyone | Reads the lifecycle state or agreement; extends TTL. |
+| `deadline_passed`, `is_refundable` | anyone | Read-only deadline/refund eligibility predicates; do not extend TTL. |
+| `state`, `get`, `bump` | anyone | Reads the lifecycle state or agreement; `bump` extends TTL. |
 
 `get` returns the full `Escrow` record. Besides the agreement terms and
 `state`, it carries three ledger timestamps so indexers and UIs need not scan
@@ -96,3 +97,4 @@ Failures use the shared `Error` enum in
 | `EscrowDisputeTimeoutNotReached` | `resolve_timeout` before `disputed_at + dispute_timeout` |
 | `InvalidDuration` | `init` with `dispute_timeout = Some(0)` |
 | `DeadlinePassed` | `extend_deadline` at or after the current deadline |
+

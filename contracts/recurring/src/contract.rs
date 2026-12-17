@@ -1,4 +1,4 @@
-use soroban_sdk::{contract, contractimpl, token, Address, Env};
+use soroban_sdk::{contract, contractimpl, token, Address, Env, Vec};
 use sororail_common::{auth, math, Error};
 
 use crate::{events, storage, types::Authorization};
@@ -417,4 +417,14 @@ impl RecurringContract {
     pub fn get(env: Env) -> Result<Authorization, Error> {
         storage::load_view(&env)
     }
+
+    /// Returns the payer and payee who control this authorization.
+    pub fn parties(env: Env) -> Result<Vec<Address>, Error> {
+        let authorization = storage::load_view(&env)?;
+        let mut parties = Vec::new(&env);
+        parties.push_back(authorization.payer);
+        parties.push_back(authorization.payee);
+        Ok(parties)
+    }
 }
+

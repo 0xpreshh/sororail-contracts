@@ -14,7 +14,16 @@ contracts/common/src/math.rs @sororail/maintainers
 contracts/common/src/auth.rs @sororail/maintainers
 contracts/common/src/storage.rs @sororail/maintainers
 
+# Contract-specific review paths. These entries make ownership explicit for
+# fund-moving logic while retaining the shared maintainer fallback above.
+contracts/escrow/ @sororail/maintainers
+contracts/stream/ @sororail/maintainers
+contracts/vesting/ @sororail/maintainers
+contracts/recurring/ @sororail/maintainers
+contracts/batch_payout/ @sororail/maintainers
+
 # CI and toolchain pinning. A drift here silently changes every build.
 .github/workflows/ @sororail/maintainers
 rust-toolchain.toml @sororail/maintainers
 Cargo.lock @sororail/maintainers
+

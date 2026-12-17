@@ -11,7 +11,7 @@ use sororail_common::{storage::INSTANCE_BUMP, testutils::TestEnv, Error};
 
 use crate::{
     contract::{RecurringContract, RecurringContractClient},
-    events::{Authorized, Cancelled, Charged, Paused, Resumed},
+    events::{Authorized, Cancelled, Charged, ChargedUpTo, Paused, Resumed},
 };
 
 #[test]
@@ -502,7 +502,7 @@ fn charge_up_to_emits_each_period_index_and_remaining_cap() {
         .all()
         .filter_by_contract(&f.client.address)
         .events();
-    assert_eq!(events.len(), 4);
+    assert_eq!(events.len(), 5);
     for (event_index, (period_index, remaining)) in [(1u32, Some(3u32)), (2, Some(2)), (3, Some(1))]
         .into_iter()
         .enumerate()
@@ -521,6 +521,19 @@ fn charge_up_to_emits_each_period_index_and_remaining_cap() {
             &expected.to_xdr(&f.env, &f.client.address)
         );
     }
+    assert_eq!(
+        &events[4],
+        &ChargedUpTo {
+            payee: f.payee.clone(),
+            payer: f.payer.clone(),
+            periods: 3,
+            total: AMOUNT * 3,
+            periods_charged: 3,
+            next_chargeable_at: START + PERIOD * 4,
+            remaining: Some(1),
+        }
+        .to_xdr(&f.env, &f.client.address)
+    );
 }
 
 #[test]

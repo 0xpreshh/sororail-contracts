@@ -156,3 +156,14 @@ fn next_unlock_at_cliff_equals_duration() {
     let next = g.next_unlock_at(START).expect("next_unlock_at before all-or-nothing unlock");
     assert_eq!(next, Some(START + DURATION));
 }
+
+#[test]
+fn parties_and_revocation_views_are_read_only() {
+    let f = Fixture::new(true);
+    let before = f.env.as_contract(&f.client.address, || f.env.storage().instance().get_ttl());
+    assert_eq!(f.client.parties().to_array(), [f.grantor.clone(), f.beneficiary.clone()]);
+    assert!(!f.client.is_revoked());
+    let after = f.env.as_contract(&f.client.address, || f.env.storage().instance().get_ttl());
+    assert_eq!(after, before);
+}
+

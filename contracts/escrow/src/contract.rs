@@ -6,6 +6,8 @@ use crate::{
     types::{Escrow, State},
 };
 
+const DISPUTE_GRACE_PERIOD_SECONDS: u64 = 7 * 24 * 60 * 60;
+
 #[contract]
 pub struct EscrowContract;
 
@@ -218,8 +220,6 @@ impl EscrowContract {
     pub fn refund(env: Env, caller: Address) -> Result<(), Error> {
         let mut escrow = storage::load(&env)?;
         let now = env.ledger().timestamp();
-        const DISPUTE_GRACE_PERIOD_SECONDS: u64 = 7 * 24 * 60 * 60; // 7 days
-
         // If disputed and past the grace period, allow recovery by anyone.
         if escrow.state == State::Disputed {
             let dispute_timeout = escrow.deadline.saturating_add(DISPUTE_GRACE_PERIOD_SECONDS);
@@ -370,6 +370,28 @@ impl EscrowContract {
         Ok(escrow.deadline.saturating_sub(env.ledger().timestamp()))
     }
 
+    /// Whether the escrow deadline has passed at the current ledger time.
+    /// This is a read-only view and does not extend the instance TTL.
+    pub fn deadline_passed(env: Env) -> Result<bool, Error> {
+        Ok(storage::load_view(&env)?.deadline <= env.ledger().timestamp())
+    }
+
+    /// Whether at least one permitted caller can refund the escrow now.
+    ///
+    /// A configured arbiter may refund a funded escrow immediately. Without
+    /// an arbiter, the depositor's refund right begins at the deadline. A
+    /// disputed escrow becomes permissionless after its seven-day recovery
+    /// grace period, matching `refund` exactly.
+    pub fn is_refundable(env: Env) -> Result<bool, Error> {
+        let escrow = storage::load_view(&env)?;
+        let now = env.ledger().timestamp();
+        Ok(match escrow.state {
+            State::Funded => escrow.arbiter.is_some() || now >= escrow.deadline,
+            State::Disputed => now >= escrow.deadline.saturating_add(DISPUTE_GRACE_PERIOD_SECONDS),
+            _ => false,
+        })
+    }
+
     /// Splits the funds between the parties. Arbiter only.
     ///
     /// `split_bps` is the share paid to the **beneficiary**, in basis points;
@@ -482,3 +504,4 @@ impl EscrowContract {
         );
     }
 }
+

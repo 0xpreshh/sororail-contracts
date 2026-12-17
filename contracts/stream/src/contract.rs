@@ -132,7 +132,8 @@ impl StreamContract {
     /// `destination` may be the recipient itself. It may not be this contract
     /// ([`Error::IdenticalParties`]): paying the contract would count funds
     /// as withdrawn while they stayed locked in the stream. `None` withdraws
-    /// everything currently available. Returns the amount withdrawn.
+    /// everything currently available. Returns the amount withdrawn and emits
+    /// a `Withdrawn` event whose destination is the selected address.
     pub fn withdraw_to(
         env: Env,
         destination: Address,
@@ -218,7 +219,8 @@ impl StreamContract {
     ///
     /// Funding confers no rights. Cancellation still refunds the sender, and the
     /// funder cannot withdraw, cancel or reclaim anything afterwards. See the
-    /// "Third-party top-ups" section of SECURITY.md.
+    /// "Third-party top-ups" section of SECURITY.md. A successful call emits
+    /// `ToppedUpFrom`, attributed to `funder`.
     pub fn top_up_from(env: Env, funder: Address, amount: i128) -> Result<(), Error> {
         let mut stream = storage::load(&env)?;
         if stream.is_cancelled() {
@@ -453,3 +455,4 @@ impl StreamContract {
         );
     }
 }
+

@@ -37,6 +37,22 @@ pub struct Charged {
     pub remaining: Option<u32>,
 }
 
+/// A catch-up call completed. The individual [`Charged`] events remain
+/// available for per-period accounting; this summary lets indexers and
+/// keepers account for one `charge_up_to` invocation without replaying them.
+#[contractevent(topics = ["recurring", "charged_up_to"])]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ChargedUpTo {
+    #[topic]
+    pub payee: Address,
+    pub payer: Address,
+    pub periods: u32,
+    pub total: i128,
+    pub periods_charged: u32,
+    pub next_chargeable_at: u64,
+    pub remaining: Option<u32>,
+}
+
 /// Either party cancelled the authorization.
 #[contractevent(topics = ["recurring", "cancelled"])]
 #[derive(Clone, Debug, Eq, PartialEq)]

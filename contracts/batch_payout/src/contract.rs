@@ -194,9 +194,9 @@ impl BatchPayoutContract {
     /// last. A line whose payout is `0` makes no transfer but still counts.
     ///
     /// Validation order: `total` positive (`InvalidAmount`), batch size
-    /// (`BatchEmpty` / `BatchTooLarge`), each recipient (`IdenticalParties`,
-    /// then `BatchRecipientIsContract` when `only_eoa`), then the share sum
-    /// (`InvalidBasisPoints`).
+    /// (`BatchEmpty` / `BatchTooLarge`), share sum (`InvalidBasisPoints`),
+    /// then each recipient (`IdenticalParties`, or `BatchRecipientIsContract`
+    /// when `only_eoa`).
     ///
     /// `memo` is echoed in the [`Receipt`] and the `Executed` event; see
     /// [`Self::execute`].
@@ -213,16 +213,21 @@ impl BatchPayoutContract {
         let count = Self::check_size_of(shares.len())?;
         let contract_address = env.current_contract_address();
 
+        // Validate the aggregate before inspecting recipient-specific data.
+        // This makes malformed split definitions deterministic even when a
+        // later line would also fail its address validation.
         let mut bps_sum: u32 = 0;
-        for (to, bps) in shares.iter() {
-            auth::require_distinct(&to, &contract_address)?;
-            if only_eoa && is_contract_addr(&env, &to) {
-                return Err(Error::BatchRecipientIsContract);
-            }
+        for (_, bps) in shares.iter() {
             bps_sum = bps_sum.checked_add(bps).ok_or(Error::InvalidBasisPoints)?;
         }
         if bps_sum != math::MAX_BPS {
             return Err(Error::InvalidBasisPoints);
+        }
+        for (to, _) in shares.iter() {
+            auth::require_distinct(&to, &contract_address)?;
+            if only_eoa && is_contract_addr(&env, &to) {
+                return Err(Error::BatchRecipientIsContract);
+            }
         }
 
         // Compute every payout before any money moves.

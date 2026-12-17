@@ -187,6 +187,20 @@ impl VestingContract {
         Ok(unvested)
     }
 
+    /// Returns the grantor and beneficiary of this grant.
+    pub fn parties(env: Env) -> Result<Vec<Address>, Error> {
+        let grant = storage::load_view(&env)?;
+        let mut parties = Vec::new(&env);
+        parties.push_back(grant.grantor);
+        parties.push_back(grant.beneficiary);
+        Ok(parties)
+    }
+
+    /// Whether the grant has been revoked.
+    pub fn is_revoked(env: Env) -> Result<bool, Error> {
+        Ok(storage::load_view(&env)?.is_revoked())
+    }
+
     /// Hands the grant to a new beneficiary, for key rotation or a wallet
     /// migration. Only the current beneficiary may do this.
     ///
@@ -336,3 +350,4 @@ impl VestingContract {
         );
     }
 }
+

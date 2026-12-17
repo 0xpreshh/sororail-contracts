@@ -1305,3 +1305,13 @@ fn charges_views_error_before_authorize() {
     assert_eq!(c.try_charges_remaining(), Err(Ok(Error::NotInitialized)));
     assert_eq!(c.try_total_charged(), Err(Ok(Error::NotInitialized)));
 }
+
+#[test]
+fn parties_view_returns_payer_then_payee_without_extending_ttl() {
+    let f = Fixture::new(None);
+    let before = f.env.as_contract(&f.client.address, || f.env.storage().instance().get_ttl());
+    assert_eq!(f.client.parties().to_array(), [f.payer.clone(), f.payee.clone()]);
+    let after = f.env.as_contract(&f.client.address, || f.env.storage().instance().get_ttl());
+    assert_eq!(after, before);
+}
+

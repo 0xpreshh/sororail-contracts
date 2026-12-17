@@ -311,7 +311,10 @@ impl BatchPayoutContract {
     /// The maximum recipients permitted in one batch.
     ///
     /// Exposed so a client can split an oversized payroll before submitting
-    /// rather than discovering the cap by having a transaction rejected.
+    /// rather than discovering the cap by having a transaction rejected. The
+    /// same cap applies to `execute`, `execute_equal`, `execute_equal_split`,
+    /// `execute_weighted`, `execute_many_tokens`, and their preview paths;
+    /// their validation helpers all use the same `MAX_RECIPIENTS` bound.
     pub fn max_recipients(_env: Env) -> u32 {
         MAX_RECIPIENTS
     }
@@ -429,3 +432,4 @@ fn is_contract_addr(env: &Env, addr: &Address) -> bool {
     let xdr = addr.clone().to_xdr(env);
     xdr.get(3).map_or(false, |b| b == 1)
 }
+

@@ -75,6 +75,27 @@ fn parties_view_works_in_all_states() {
     );
 }
 
+#[test]
+fn deadline_and_refundable_views_match_funded_refund_boundary() {
+    let f = Fixture::new(false);
+    assert!(!f.client.deadline_passed());
+    assert!(!f.client.is_refundable());
+
+    f.client.fund();
+    assert!(!f.client.is_refundable());
+    f.at(DEADLINE);
+    assert!(f.client.deadline_passed());
+    assert!(f.client.is_refundable());
+}
+
+#[test]
+fn arbiter_can_refund_before_deadline() {
+    let f = Fixture::new(true);
+    f.client.fund();
+    assert!(!f.client.deadline_passed());
+    assert!(f.client.is_refundable());
+}
+
 const AMOUNT: i128 = 1_000_000;
 const START_TS: u64 = 1_000_000;
 const DEADLINE: u64 = START_TS + 10_000;
@@ -169,3 +190,4 @@ impl Fixture<'_> {
         self.env.ledger().with_mut(|l| l.timestamp = DEADLINE + 1);
     }
 }
+

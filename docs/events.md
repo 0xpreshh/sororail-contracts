@@ -63,6 +63,17 @@ Every event emits topics in this order:
 Every contract has at least one event; the five contracts account for 24
 events in total.
 
+## Stream authorization and events
+
+`withdraw_to` is authorized by the stream recipient, just like `withdraw`;
+the destination is only the payment address selected by that recipient. The
+call emits `Withdrawn` with the destination in its data payload.
+
+`top_up_from` is authorized by the `funder`, who signs the token transfer. The
+funder does not become a stream party and gains no withdrawal or cancellation
+rights. Successful calls emit `ToppedUpFrom`, with the funder as its topic and
+the stream sender as data.
+
 `stream` `Created` carries `rate_per_second` and `deposited`, so an indexer can
 rebuild the stream's economics from that event alone. `deposited` always equals
 `rate_per_second * (stop - start)` at creation. The payload layout is pinned by
@@ -103,3 +114,4 @@ rebuild the stream's economics from that event alone. `deposited` always equals
 - **Event topics are ABI.** A changed action topic silently breaks every
   dashboard filtering on it. Only add rows; do not rename an existing action
   without a migration plan for downstream indexers.
+

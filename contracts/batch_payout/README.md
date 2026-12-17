@@ -22,7 +22,7 @@ capped at `MAX_RECIPIENTS` (40) so the check fits the wasm budget.
 | `execute_equal` | funder | Pays the same `amount_each` of one token to every recipient atomically. |
 | `execute_many_tokens` | funder | Pays a list of `MultiTokenPayment { token, to, amount }` entries atomically. |
 | `preview` | anyone | Validates a single-token batch and returns its total without transferring. |
-| `max_recipients` | anyone | Returns the compile-time recipient cap. |
+| `max_recipients` | anyone | Returns the compile-time recipient cap shared by every execute and preview path. |
 
 `execute`, `execute_equal`, `execute_many_tokens` and `preview` take an
 `only_eoa` flag. When it is `true`, a recipient that is a smart-contract address
@@ -70,3 +70,4 @@ table is [docs/ERRORS.md](../../docs/ERRORS.md).
 Token-level failures (for example, insufficient balance) are host errors from
 the token contract and revert the entire batch; they are not converted into a
 typed `Error` variant.
+

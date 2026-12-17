@@ -778,6 +778,33 @@ fn max_recipients_is_reported_to_clients() {
 }
 
 #[test]
+fn every_batch_entry_point_uses_the_reported_recipient_cap() {
+    let f = Fixture::new();
+    let too_many = f.addresses(MAX_RECIPIENTS + 1);
+    let payments = f.payments(MAX_RECIPIENTS + 1, 1);
+    let mut shares = Vec::new(&f.env);
+    for address in too_many.iter() {
+        shares.push_back((address, 1u32));
+    }
+    let mut multi = Vec::new(&f.env);
+    for payment in payments.iter() {
+        multi.push_back(crate::types::MultiTokenPayment {
+            token: f.token.address.clone(),
+            to: payment.to.clone(),
+            amount: payment.amount,
+        });
+    }
+
+    assert_eq!(f.client.try_execute(&f.funder, &f.token.address, &payments, &false, &None), Err(Ok(Error::BatchTooLarge)));
+    assert_eq!(f.client.try_execute_equal(&f.funder, &f.token.address, &too_many, &1, &false, &None), Err(Ok(Error::BatchTooLarge)));
+    assert_eq!(f.client.try_execute_equal_split(&f.funder, &f.token.address, &too_many, &1, &false, &None), Err(Ok(Error::BatchTooLarge)));
+    assert_eq!(f.client.try_execute_weighted(&f.funder, &f.token.address, &1, &shares, &false, &None), Err(Ok(Error::BatchTooLarge)));
+    assert_eq!(f.client.try_execute_many_tokens(&f.funder, &multi, &false), Err(Ok(Error::BatchTooLarge)));
+    assert_eq!(f.client.try_preview(&payments, &false), Err(Ok(Error::BatchTooLarge)));
+    assert_eq!(f.client.try_preview_equal(&too_many, &1, &false), Err(Ok(Error::BatchTooLarge)));
+}
+
+#[test]
 fn a_full_size_batch_executes() {
     let f = Fixture::new();
     let recipients = f.addresses(MAX_RECIPIENTS);
@@ -1846,3 +1873,4 @@ fn preview_equal_rejects_exactly_what_execute_equal_split_rejects() {
     }
     assert_eq!(f.token.balance(&f.funder), MINT);
 }
+

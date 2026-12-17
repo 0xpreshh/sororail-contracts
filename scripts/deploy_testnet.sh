@@ -71,6 +71,22 @@ fi
 COMMIT_SHA="$(git rev-parse HEAD)"
 COMMIT_SHORT="$(git rev-parse --short HEAD)"
 
+# Never deploy a commit that GitHub Actions has rejected. This is deliberately
+# checked after the clean-tree guard, so the recorded SHA and the CI SHA are
+# always identical. `gh` is optional for dry-runs, but required for a real
+# deployment: proceeding without a CI verdict would defeat this safety check.
+if [[ "$DRY_RUN" -ne 1 ]]; then
+  command -v gh >/dev/null || die "missing required tool: gh (needed to verify CI)"
+  ci_conclusion="$(gh run list --commit "$COMMIT_SHA" --limit 100 --json status,conclusion \
+    --jq '[.[] | select(.status == "completed") | .conclusion] | if length == 0 then "missing" elif any(.[]; . == "failure" or . == "cancelled" or . == "timed_out") then "red" else "green" end')"
+  case "$ci_conclusion" in
+    red) die "commit $COMMIT_SHORT has a failed or cancelled CI run" 3 ;;
+    missing) die "no completed CI run found for commit $COMMIT_SHORT" 3 ;;
+    green) ;;
+    *) die "could not determine CI status for commit $COMMIT_SHORT" 3 ;;
+  esac
+fi
+
 # All commands either run or print, depending on --dry-run. Every command the
 # dry-run promises to run is the same one the real run executes.
 run() {

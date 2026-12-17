@@ -24,6 +24,23 @@ none of the six are registered yet:
 
 ## Stellar testnet
 
+### Testnet deployment notes for the current ABI
+
+Before recording a deployment, build the contracts and inspect the generated
+interfaces with the pinned Stellar CLI:
+
+```bash
+make build
+make specs
+```
+
+The JSON files in `dist/specs/` are the source of truth for client bindings.
+When an entry point or public type changes, regenerate the specs and include
+the resulting ABI change in the deployment PR. `scripts/deploy_testnet.sh`
+also requires a completed green GitHub Actions run for the exact commit before
+it will upload or deploy WASM. This prevents an address from being published
+for an ABI that has not passed the repository checks.
+
 Deployed 2026-09-07 from commit
 [`0e55857`](https://github.com/Sororail/sororail-contracts/commit/0e558578f188c139e007a80914ec4707e265840f)
 (`0e558578f188c139e007a80914ec4707e265840f`), built with soroban-sdk 27.0.6 and

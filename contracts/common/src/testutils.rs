@@ -39,6 +39,122 @@ use soroban_sdk::{
 
 use crate::Error;
 
+/// Arguments for an escrow `init` call, with the protocol's safe test defaults.
+#[derive(Clone, Debug)]
+pub struct EscrowInitArgs {
+    /// Depositor that authorizes the escrow.
+    pub depositor: Address,
+    /// Beneficiary receiving a release.
+    pub beneficiary: Address,
+    /// Optional arbiter.
+    pub arbiter: Option<Address>,
+    /// Token used by the escrow.
+    pub token: Address,
+    /// Amount held by the escrow.
+    pub amount: i128,
+    /// Refund deadline.
+    pub deadline: u64,
+    /// Optional dispute timeout.
+    pub dispute_timeout: Option<u64>,
+    /// Optional reference identifier.
+    pub reference: Option<soroban_sdk::BytesN<32>>,
+    /// Arbiter fee in basis points.
+    pub arbiter_fee_bps: u32,
+}
+
+impl EscrowInitArgs {
+    /// Creates the defaults used by ordinary escrow fixtures.
+    pub fn new(depositor: Address, beneficiary: Address, token: Address, now: u64) -> Self {
+        Self {
+            depositor,
+            beneficiary,
+            arbiter: None,
+            token,
+            amount: 100,
+            deadline: now + 86_400,
+            dispute_timeout: None,
+            reference: None,
+            arbiter_fee_bps: 0,
+        }
+    }
+
+    /// Overrides the escrow amount.
+    pub fn with_amount(mut self, amount: i128) -> Self {
+        self.amount = amount;
+        self
+    }
+    /// Adds an arbiter to the fixture.
+    pub fn with_arbiter(mut self, arbiter: Address) -> Self {
+        self.arbiter = Some(arbiter);
+        self
+    }
+    /// Sets a dispute timeout.
+    pub fn with_dispute_timeout(mut self, timeout: u64) -> Self {
+        self.dispute_timeout = Some(timeout);
+        self
+    }
+    /// Sets an expiry deadline.
+    pub fn with_deadline(mut self, deadline: u64) -> Self {
+        self.deadline = deadline;
+        self
+    }
+}
+
+/// Arguments for a recurring `authorize` call with fixture-friendly defaults.
+#[derive(Clone, Debug)]
+pub struct RecurringAuthorizeArgs {
+    /// Payer authorizing charges.
+    pub payer: Address,
+    /// Payee receiving charges.
+    pub payee: Address,
+    /// Token to charge.
+    pub token: Address,
+    /// Amount charged each period.
+    pub amount_per_period: i128,
+    /// Charge cadence in seconds.
+    pub period_seconds: u64,
+    /// Optional maximum number of charges.
+    pub max_periods: Option<u32>,
+    /// Optional authorization expiry.
+    pub valid_until: Option<u64>,
+}
+
+impl RecurringAuthorizeArgs {
+    /// Creates the defaults used by ordinary recurring fixtures.
+    pub fn new(payer: Address, payee: Address, token: Address) -> Self {
+        Self {
+            payer,
+            payee,
+            token,
+            amount_per_period: 100,
+            period_seconds: 86_400,
+            max_periods: None,
+            valid_until: None,
+        }
+    }
+
+    /// Overrides the per-period amount.
+    pub fn with_amount(mut self, amount: i128) -> Self {
+        self.amount_per_period = amount;
+        self
+    }
+    /// Overrides the charge cadence.
+    pub fn with_period(mut self, period_seconds: u64) -> Self {
+        self.period_seconds = period_seconds;
+        self
+    }
+    /// Caps the number of charges.
+    pub fn with_max_periods(mut self, max_periods: u32) -> Self {
+        self.max_periods = Some(max_periods);
+        self
+    }
+    /// Sets the authorization expiry.
+    pub fn valid_until(mut self, timestamp: u64) -> Self {
+        self.valid_until = Some(timestamp);
+        self
+    }
+}
+
 /// A pre-configured test environment with `mock_all_auths` already enabled.
 ///
 /// Create one per test (or per `Fixture::new` call), then use the helper

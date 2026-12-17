@@ -249,6 +249,7 @@ fn every_public_event_has_a_pinned_topic_name() {
         ("recurring", "Authorized", "authorized"),
         ("recurring", "Cancelled", "cancelled"),
         ("recurring", "Charged", "charged"),
+        ("recurring", "ChargedUpTo", "charged_up_to"),
         ("recurring", "Paused", "paused"),
         ("recurring", "Resumed", "resumed"),
         ("stream", "Cancelled", "cancelled"),

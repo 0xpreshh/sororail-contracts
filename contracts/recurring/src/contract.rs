@@ -247,6 +247,16 @@ impl RecurringContract {
             total = math::add(total, amount)?;
             charged = charged.checked_add(1).ok_or(Error::Overflow)?;
         }
+        events::ChargedUpTo {
+            payee: authorization.payee.clone(),
+            payer: authorization.payer.clone(),
+            periods: charged,
+            total,
+            periods_charged: authorization.periods_charged,
+            next_chargeable_at: authorization.next_chargeable_at,
+            remaining: authorization.remaining_periods(),
+        }
+        .publish(&env);
         Ok(total)
     }
 
